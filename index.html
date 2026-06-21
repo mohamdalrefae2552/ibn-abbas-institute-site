@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="auth.js"></script>
+<script>
+  // الفحص الفوري لحالة الجلسة للتوجيه الذكي باستخدام SafeStorage
+  try {
+    const session = currentUser();
+    if (session) {
+      window.location.replace('dashboard.html');
+    } else {
+      window.location.replace('login.html');
+    }
+  } catch(e) {
+    window.location.replace('login.html');
+  }
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>معهد عبد الله بن عباس للعلوم الشرعية</title>
+<link rel="icon" href="assets/logo-circle.jpg">
+</head>
+<body>
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحكم | معهد عبد الله بن عباس للعلوم الشرعية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Reem+Kufi:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/logo-circle.jpg">
+<link rel="stylesheet" href="styles.css">
+<script src="auth.js"></script>
+<script>
+  // حماية الصفحة وتوجيه الزائر إذا لم يكن مسجلاً للدخول
+  try {
+    const session = currentUser();
+    if (!session) {
+      window.location.replace('login.html');
+    }
+  } catch(e) {
+    window.location.replace('login.html');
+  }
+</script>
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav">
+    <a href="index.html" class="brand">
+      <img src="assets/logo-circle.jpg" alt="شعار المعهد">
+      <span class="b-text"><strong>معهد عبد الله بن عباس</strong><span>للعلوم الشرعية</span></span>
+    </a>
+    <button id="burger" class="burger" onclick="toggleMenu()" aria-label="القائمة">☰</button>
+    <div class="menu" id="mainMenu">
+      <a href="index.html">الرئيسية</a>
+      <a href="about.html">عن المعهد</a>
+      <a href="plan.html">الخطة الدراسية</a>
+      <a href="system.html">نظام الدراسة</a>
+      <a href="electronic.html">القسم الإلكتروني</a>
+      <a href="teacher.html">المشرف العلمي</a>
+      <a href="dashboard.html" class="nav-login-btn active">لوحة التحكم</a>
+      <a href="#" onclick="logout();return false;" class="cta-btn" style="background:#b23b3b; border-color:#b23b3b;">خروج</a>
+    </div>
+  </nav>
+</header>
+
+<div class="dash">
+  <!-- الشريط الجانبي -->
+  <aside class="dash-side">
+    <div class="du">
+      <div class="av" id="avatar">👤</div>
+      <strong id="uName">—</strong>
+      <span id="uRole">—</span>
+    </div>
+    <ul class="dash-nav" id="dashNav"></ul>
+  </aside>
+
+  <!-- المحتوى -->
+  <main class="dash-main">
+    <div class="dash-h">
+      <h1 id="viewTitle">نظرة عامة</h1>
+      <a href="index.html" class="btn-sm ghost" style="flex:none;padding:9px 16px">← الموقع الرئيسي</a>
+    </div>
+
+    <!-- نظرة عامة -->
+    <section class="dash-view active" id="v-overview">
+      <div class="kpi-grid" id="kpis"></div>
+      <div id="overviewExtra"></div>
+    </section>
+
+    <!-- المقررات (طالب) -->
+    <section class="dash-view" id="v-courses">
+      <div class="toolbar">
+        <input type="text" id="search" placeholder="🔍 ابحث عن مقرر…" oninput="renderCourses()">
+        <select id="fYear" onchange="renderCourses()">
+          <option value="">كل السنوات</option><option value="1">السنة الأولى</option>
+          <option value="2">السنة الثانية</option><option value="3">السنة الثالثة</option><option value="4">السنة الرابعة</option>
+        </select>
+        <select id="fCat" onchange="renderCourses()"><option value="">كل التخصصات</option></select>
+      </div>
+      <div class="course-grid" id="courseGrid"></div>
+    </section>
+
+    <!-- الطلاب (معلم/مدير) -->
+    <section class="dash-view" id="v-roster">
+      <div class="toolbar"><input type="text" id="rsearch" placeholder="🔍 ابحث عن طالب…" oninput="renderRoster()"></div>
+      <div class="table-wrapper"><table class="dtable" id="rosterTable"></table></div>
+    </section>
+  </main>
+</div>
+
+<!-- مودال الدرس / الاختبار -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="mTitle">—</h3><button class="modal-x" onclick="closeModal()">×</button></div>
+    <div class="modal-body" id="mBody"></div>
+  </div>
+</div>
+
+<script src="courses-data.js"></script>
+
+<script src="app.js"></script>
+<script>
+const U = currentUser();
+if(!U){ location.href='login.html'; }
+
+const roleLabel={student:'طالب',teacher:'معلم / مشرف',admin:'مدير المعهد'};
+const COURSES=window.INSTITUTE_COURSES;
+
+document.getElementById('uName').textContent=U?U.name:'';
+document.getElementById('uRole').textContent=U?roleLabel[U.role]:'';
+document.getElementById('avatar').textContent=U?U.name.trim().charAt(0):'👤';
+
+// تعبئة فلتر التخصصات
+(function(){
+  const cats=[...new Set(COURSES.map(c=>c.cat))];
+  const sel=document.getElementById('fCat');
+  cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});
+})();
+
+// ===== بناء القائمة الجانبية حسب الدور =====
+function buildNav(){
+  const nav=document.getElementById('dashNav');
+  let items;
+  if(U.role==='student'){
+    items=[['overview','📊','نظرة عامة'],['courses','📚','مقرراتي']];
+  }else{
+    items=[['overview','📊','نظرة عامة'],['roster','👥','الطلاب'],['courses','📚','المقررات']];
+  }
+  nav.innerHTML=items.map((it,i)=>`<li><a data-v="${it[0]}" class="${i===0?'active':''}" onclick="showView('${it[0]}',this)"><span>${it[1]}</span> ${it[2]}</a></li>`).join('');
+}
+function showView(v,el){
+  document.querySelectorAll('.dash-view').forEach(s=>s.classList.remove('active'));
+  document.getElementById('v-'+v).classList.add('active');
+  document.querySelectorAll('.dash-nav a').forEach(a=>a.classList.remove('active'));
+  if(el)el.classList.add('active');
+  const titles={overview:'نظرة عامة',courses: U.role==='student'?'مقرراتي':'المقررات',roster:'الطلاب'};
+  document.getElementById('viewTitle').textContent=titles[v]||'';
+}
+
+// ===== التقدّم =====
+function progressOf(id){return getProgress()[id]||0;}
+function completedCount(){const p=getProgress();return Object.values(p).filter(v=>v>=100).length;}
+function overallPct(){return Math.round(COURSES.reduce((s,c)=>s+progressOf(c.id),0)/COURSES.length);}
+
+// ===== نظرة عامة =====
+function renderOverview(){
+  const k=document.getElementById('kpis');
+  const ex=document.getElementById('overviewExtra');
+  if(U.role==='student'){
+    k.innerHTML=`
+      <div class="kpi"><div class="k-ico">📚</div><div class="k-num">${COURSES.length}</div><div class="k-lbl">إجمالي المقررات</div></div>
+      <div class="kpi"><div class="k-ico">✅</div><div class="k-num">${completedCount()}</div><div class="k-lbl">مقررات مكتملة</div></div>
+      <div class="kpi"><div class="k-ico">📈</div><div class="k-num">${overallPct()}%</div><div class="k-lbl">نسبة الإنجاز</div></div>
+      <div class="kpi"><div class="k-ico">🎓</div><div class="k-num">4</div><div class="k-lbl">سنوات البرنامج</div></div>`;
+    // التقدّم لكل سنة
+    let html='<h3 style="color:var(--navy-800);margin:8px 0 14px">تقدّمك حسب السنوات الدراسية</h3>';
+    for(let y=1;y<=4;y++){
+      const cs=COURSES.filter(c=>c.year===y);
+      const pct=Math.round(cs.reduce((s,c)=>s+progressOf(c.id),0)/cs.length);
+      const names=['','الأولى','الثانية','الثالثة','الرابعة'];
+      html+=`<div style="background:var(--white);border:1px solid #ece4d2;border-radius:14px;padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow)">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-weight:700;color:var(--navy-800)"><span>السنة ${names[y]}</span><span>${pct}%</span></div>
+        <div class="c-prog" style="height:10px;background:var(--cream-2);border-radius:10px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:linear-gradient(90deg,var(--gold),var(--gold-deep))"></i></div>
+      </div>`;
+    }
+    ex.innerHTML=html;
+    ex.querySelectorAll('h3').forEach(h=>{if(document.documentElement.classList.contains('dark'))h.style.color='#fff';});
+  }else{
+    const roster=_read('ibnabbas_roster',[]);
+    k.innerHTML=`
+      <div class="kpi"><div class="k-ico">👥</div><div class="k-num">${roster.length}</div><div class="k-lbl">عدد الطلاب</div></div>
+      <div class="kpi"><div class="k-ico">📚</div><div class="k-num">${COURSES.length}</div><div class="k-lbl">إجمالي المقررات</div></div>
+      <div class="kpi"><div class="k-ico">🗓️</div><div class="k-num">3</div><div class="k-lbl">فصول لكل سنة</div></div>
+      <div class="kpi"><div class="k-ico">🎓</div><div class="k-num">4</div><div class="k-lbl">سنوات البرنامج</div></div>`;
+    ex.innerHTML='<div class="quote">مرحباً بك في لوحة '+(U.role==='admin'?'إدارة المعهد':'الإشراف العلمي')+'. يمكنك متابعة الطلاب وإدارة المقررات من القائمة الجانبية.</div>';
+  }
+}
+
+// ===== المقررات =====
+function renderCourses(){
+  const q=(document.getElementById('search').value||'').trim();
+  const fy=document.getElementById('fYear').value;
+  const fc=document.getElementById('fCat').value;
+  const grid=document.getElementById('courseGrid');
+  const names=['','الأولى','الثانية','الثالثة','الرابعة'];
+  const list=COURSES.filter(c=>(!q||c.name.includes(q))&&(!fy||c.year==fy)&&(!fc||c.cat===fc));
+  if(!list.length){grid.innerHTML='<p style="color:var(--muted)">لا توجد مقررات مطابقة.</p>';return;}
+  grid.innerHTML=list.map(c=>{
+    const p=progressOf(c.id);const done=p>=100;
+    const studentBtns=`
+      <button class="btn-sm" onclick="openLesson(${c.id})">▶ الدرس</button>
+      <button class="btn-sm ghost" onclick="openQuiz(${c.id})">📝 اختبار</button>`;
+    const adminBtns=`<button class="btn-sm ghost" onclick="openLesson(${c.id})">عرض</button>`;
+    return `<div class="course">
+      <div class="c-top"><h4>${c.name}</h4><span class="yr">س${c.year} • ف${c.term}</span></div>
+      <div class="c-body">
+        <span class="c-cat">${c.cat}</span>
+        ${U.role==='student'?`<div class="c-prog"><i style="width:${p}%"></i></div><span style="font-size:.8rem;color:var(--muted)">${done?'مكتمل ✓':p+'% منجز'}</span>`:''}
+      </div>
+      <div class="c-actions">${U.role==='student'?studentBtns:adminBtns}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== جدول الطلاب =====
+function renderRoster(){
+  const roster=_read('ibnabbas_roster',[]);
+  const q=(document.getElementById('rsearch').value||'').trim();
+  const names=['','الأولى','الثانية','الثالثة','الرابعة'];
+  const list=roster.filter(s=>!q||s.name.includes(q)||s.email.includes(q));
+  let rows=list.map(s=>{
+    const total=COURSES.filter(c=>c.year<=s.year).length;
+    const pct=Math.round(s.done/total*100);
+    return `<tr><td>${s.name}</td><td dir="ltr">${s.email}</td><td>السنة ${names[s.year]}</td><td>${s.gender}</td>
+      <td>${s.done} مقرر</td><td><span class="pill ${pct>=50?'on':'off'}">${pct}%</span></td></tr>`;
+  }).join('');
+  document.getElementById('rosterTable').innerHTML=
+    `<thead><tr><th>الاسم</th><th>البريد</th><th>السنة</th><th>الفئة</th><th>المنجز</th><th>النسبة</th></tr></thead><tbody>${rows||'<tr><td colspan=6>لا نتائج</td></tr>'}</tbody>`;
+}
+
+// ===== مودال الدرس =====
+function openLesson(id){
+  const c=COURSES.find(x=>x.id===id);
+  document.getElementById('mTitle').textContent=c.name;
+  const p=progressOf(id);
+
+  // Check if we have rich content for this course
+  const rich = window.INSTITUTE_LESSONS && window.INSTITUTE_LESSONS[id];
+
+  if (rich) {
+    let audioHtml = '';
+    if (rich.audio) {
+      audioHtml = `
+        <div class="premium-audio-player">
+          <div class="p-audio-title">🎧 الاستماع للمحاضرة الصوتية (بصوت القارئ مشاري العفاسي):</div>
+          <audio controls src="${rich.audio}" style="width: 100%; margin-top: 8px;" id="lesson-audio-player" onplay="markWatched(${id})"></audio>
+        </div>
+      `;
+    }
+
+    let bookHtml = '';
+    if (rich.book) {
+      bookHtml = `
+        <div class="premium-book-download">
+          <a href="${rich.book}" download class="btn btn-gold" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 12px 0 16px; padding: 12px; font-weight:700;">
+            📥 تحميل كتاب المقرر كاملاً بصيغة PDF (تصفح أوفلاين)
+          </a>
+        </div>
+      `;
+    }
+
+    let quizHtml = '';
+    if (U.role === 'student') {
+      const hasPassed = p >= 100;
+      quizHtml = `
+        <div class="premium-quiz-gate" style="margin-top: 18px; border-top: 1.5px dashed #ece4d2; padding-top: 14px;">
+          <h5 style="color: var(--navy-800); margin-bottom: 8px; font-weight:700;">📝 اختبار المقرر الدوري لتأكيد الفهم:</h5>
+          <p style="color: var(--muted); font-size: 0.85rem; margin-bottom: 12px;">قم بتأدية اختبار هذا المقرر المكون من 3 أسئلة لتأكيد حفظك وفهمك لـ ${c.name} وتحديث نسبة تقدمك إلى 100%.</p>
+          <button class="btn" style="background: var(--navy-800); color: white; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight:700;" onclick="openQuiz(${id})">
+            ✍️ ابدأ اختبار المقرر الدوري الآن ${hasPassed ? ' (مجتاز ✓)' : ''}
+          </button>
+        </div>
+      `;
+    }
+
+    document.getElementById('mBody').innerHTML = `
+      <div class="premium-lesson-wrapper" style="direction: rtl; text-align: right;">
+        <!-- Theoretical Text -->
+        <div class="premium-text-section">
+          ${rich.text}
+        </div>
+
+        <!-- Book Download -->
+        ${bookHtml}
+
+        <!-- Audio Player -->
+        ${audioHtml}
+
+        <!-- Student Progression and Quiz -->
+        ${U.role === 'student' ? `
+          <div class="premium-progression-bar" style="margin-top: 16px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; font-weight: 700;">
+              <span>نسبة تقدمك في المقرر:</span>
+              <span id="lesson-prog-pct">${p}%</span>
+            </div>
+            <div class="c-prog" style="height:10px;margin-bottom:12px; background: #eef2f6; border-radius: 5px; overflow: hidden;">
+              <i id="mProg" style="display:block;height:100%;width:${p}%;background:linear-gradient(90deg,var(--gold),var(--gold-deep)); transition: width 0.3s ease;"></i>
+            </div>
+          </div>
+        ` : ''}
+
+        ${quizHtml}
+      </div>
+    `;
+  } else {
+    // Fallback to simulated lesson if no rich content exists
+    document.getElementById('mBody').innerHTML=`
+      <div class="video-frame"><div class="play" onclick="markWatched(${id})">▶</div></div>
+      <p style="color:var(--muted);margin-bottom:14px">درس مسجّل ضمن «${c.cat}» — السنة ${c.year} / الفصل ${c.term}. اضغط زر التشغيل لمحاكاة متابعة الدرس وتحديث تقدمك.</p>
+      ${U.role==='student'?`
+        <div class="c-prog" style="height:10px;margin-bottom:12px"><i id="mProg" style="display:block;height:100%;width:${p}%;background:linear-gradient(90deg,var(--gold),var(--gold-deep))"></i></div>
+        <div style="display:flex;gap:10px">
+          <button class="btn-sm" onclick="markWatched(${id})">+ تقدم 25%</button>
+          <button class="btn-sm ghost" onclick="markDone(${id})">وسمه مكتملاً ✓</button>
+        </div>`:''}`;
+  }
+
+  openModal();
+}
+function markWatched(id){const p=Math.min(100,progressOf(id)+25);setCourseProgress(id,p);const b=document.getElementById('mProg');if(b)b.style.width=p+'%';renderCourses();renderOverview();}
+function markDone(id){setCourseProgress(id,100);closeModal();renderCourses();renderOverview();}
+
+// ===== مودال الاختبار =====
+let quizState=null;
+function openQuiz(id){
+  const bank=window.INSTITUTE_QUIZ[id]||window.INSTITUTE_QUIZ.default;
+  quizState={id,bank,answers:{}};
+  document.getElementById('mTitle').textContent=bank.title;
+  let h='';
+  bank.qs.forEach((q,i)=>{
+    h+=`<div class="quiz-q" data-q="${i}"><p class="q">${i+1}. ${q.q}</p>`+
+      q.opts.map((o,j)=>`<div class="quiz-opt" onclick="pick(${i},${j},this)">${o}</div>`).join('')+`</div>`;
+  });
+  h+=`<button class="btn btn-gold" style="width:100%;margin-top:6px" onclick="gradeQuiz()">تصحيح الاختبار</button><div id="quizRes"></div>`;
+  document.getElementById('mBody').innerHTML=h;
+  openModal();
+}
+function pick(qi,oi,el){
+  quizState.answers[qi]=oi;
+  el.parentElement.querySelectorAll('.quiz-opt').forEach(o=>o.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function gradeQuiz(){
+  const {bank,answers}=quizState;let correct=0;
+  bank.qs.forEach((q,i)=>{
+    const opts=document.querySelector(`.quiz-q[data-q="${i}"]`).querySelectorAll('.quiz-opt');
+    opts.forEach(o=>o.style.pointerEvents='none');
+    if(answers[i]===q.a){opts[q.a].classList.add('correct');correct++;}
+    else{if(answers[i]!=null)opts[answers[i]].classList.add('wrong');opts[q.a].classList.add('correct');}
+  });
+  const pct=Math.round(correct/bank.qs.length*100);
+  const pass=pct>=50;
+  const res=document.getElementById('quizRes');
+  res.innerHTML=`<div class="quiz-result" style="background:${pass?'#e3f5ea':'#fdecec'};color:${pass?'#176b3e':'#b23b3b'}">
+    نتيجتك: ${correct} من ${bank.qs.length} (${pct}%) — ${pass?'أحسنت، اجتزت الاختبار ✓':'تحتاج مراجعة المقرر'}</div>`;
+  if(pass&&U.role==='student'){setCourseProgress(quizState.id,100);renderCourses();renderOverview();}
+}
+
+function openModal(){document.getElementById('modal').classList.add('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+// ===== إقلاع =====
+buildNav();
+renderOverview();
+renderCourses();
+renderRoster();
+</script>
+</body>
+</html>

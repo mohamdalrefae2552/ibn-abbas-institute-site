@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="auth.js"></script>
+<script>
+  try {
+    if (currentUser()) {
+      window.location.replace('dashboard.html');
+    }
+  } catch(e) {}
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الدخول | معهد عبد الله بن عباس للعلوم الشرعية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Reem+Kufi:wght@500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/logo-circle.jpg">
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* Local adjustments */
+  .auth-card {
+    border-top: 6px solid var(--gold);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav">
+    <a href="index.html" class="brand">
+      <img src="assets/logo-circle.jpg" alt="شعار المعهد">
+      <span class="b-text"><strong>معهد عبد الله بن عباس</strong><span>للعلوم الشرعية</span></span>
+    </a>
+    <button id="burger" class="burger" onclick="toggleMenu()" aria-label="القائمة">☰</button>
+    <div class="menu" id="mainMenu">
+      <a href="index.html">الرئيسية</a>
+      <a href="about.html">عن المعهد</a>
+      <a href="plan.html">الخطة الدراسية</a>
+      <a href="system.html">نظام الدراسة</a>
+      <a href="electronic.html">القسم الإلكتروني</a>
+      <a href="teacher.html">المشرف العلمي</a>
+      <a href="login.html" class="nav-login-btn active">تسجيل الدخول</a>
+      <a href="register.html" class="cta-btn">سجّل الآن</a>
+    </div>
+  </nav>
+</header>
+
+<div class="auth-wrap">
+  <div class="auth-card">
+    <img src="assets/logo-circle.jpg" class="a-logo" alt="شعار المعهد">
+    <h2>تسجيل الدخول للمعهد</h2>
+    <p class="a-sub">بوابة الطلاب والشركاء والمعلمين لمعهد عبد الله بن عباس</p>
+
+    <div class="auth-tabs">
+      <a href="login.html" class="active">دخول</a>
+      <a href="signup.html">إنشاء حساب</a>
+    </div>
+
+    <div class="auth-error" id="err"></div>
+
+    <!-- Segmented Role Selector -->
+    <div class="field">
+      <label style="margin-bottom: 8px; display: block; font-weight: 700;">بوابة تسجيل الدخول</label>
+      <div class="portal-tabs">
+        <button class="portal-tab active" onclick="switchRole('student')" type="button">
+          <span>🎓</span>طالب
+        </button>
+        <button class="portal-tab" onclick="switchRole('teacher')" type="button">
+          <span>👨‍🏫</span>معلم
+        </button>
+        <button class="portal-tab" onclick="switchRole('admin')" type="button">
+          <span>💼</span>مدير
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive Role Help and Autofill Card -->
+    <div class="autofill-card" id="auto-card">
+      <div class="autofill-desc" id="auto-desc">
+        مرحباً بك! هذا الحساب مخصص لطلاب المعهد لمتابعة المقررات الـ38، تصفح كتب المواد، وتأدية الاختبارات الدورية.
+      </div>
+      <button class="autofill-btn" onclick="autofillCredentials()" type="button">
+        ⚡ نقرة واحدة للملء التلقائي كطالب تجريبي
+      </button>
+    </div>
+
+    <form onsubmit="return doLogin(event)">
+      <input type="hidden" id="selected-role" value="student">
+
+      <div class="field">
+        <label>البريد الإلكتروني</label>
+        <input type="email" id="email" required placeholder="student@ibnabbas.edu" dir="ltr">
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input type="password" id="pass" required placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn btn-gold" style="width:100%; margin-top: 8px;">دخول آمن</button>
+    </form>
+
+    <div class="google-divider">أو الدخول باستخدام غوغل</div>
+
+    <button class="btn-google" onclick="openGoogleModal()" type="button">
+      <svg class="google-icon" width="18" height="18" viewBox="0 0 18 18">
+        <path fill="#4285F4" d="M17.64 9.2c0-.63-.06-1.25-.16-1.84H9v3.47h4.84c-.21 1.12-.84 2.07-1.8 2.7l2.8 2.17c1.63-1.51 2.57-3.73 2.57-6.5z"/>
+        <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.2l-2.8-2.17c-.78.52-1.78.83-2.16.83-2.91 0-5.38-1.97-6.26-4.62L.92 12.18C2.42 15.64 5.99 18 9 18z"/>
+        <path fill="#FBBC05" d="M2.74 10.84A5.37 5.37 0 0 1 2.5 9c0-.64.11-1.27.3-1.87l-2.81-2.2C-.1 6.8-.75 8.16-.75 9c0 .84.65 2.2 1.34 3.03l2.15-1.19z"/>
+        <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.46.8 11.43 0 9 0 5.99 0 2.42 2.36.92 5.82l2.82 2.18C4.62 5.55 7.09 3.58 9 3.58z"/>
+      </svg>
+      تسجيل الدخول من خلال حساب غوغل (Google)
+    </button>
+
+    <p class="auth-foot">ليس لديك حساب؟ <a href="signup.html">أنشئ حساباً جديداً</a></p>
+  </div>
+</div>
+
+<!-- Simulated Google Login Modal Overlay -->
+<div class="g-modal-overlay" id="gModal">
+  <div class="g-modal" id="gCard">
+    <div id="gContent">
+      <div class="g-modal-header">
+        <svg class="g-modal-logo" viewBox="0 0 24 24" width="32" height="32">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.92h6.61c-.29 1.5-1.14 2.77-2.4 3.6l3.71 2.88c2.17-2 3.82-4.95 3.82-8.33z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.71-2.88c-1.03.69-2.35 1.1-4.22 1.1-3.24 0-5.99-2.19-6.97-5.13l-3.83 2.97C3.2 20.8 7.15 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.03 14.18A7.2 7.2 0 0 1 4.8 12c0-.75.13-1.48.36-2.18l-3.83-2.97C.48 8.44 0 10.17 0 12c0 1.83.48 3.56 1.33 5.15l3.7-2.97z"/>
+          <path fill="#EA4335" d="M12 4.78c1.77 0 3.35.61 4.6 1.8l3.44-3.44C17.94 1.19 15.24 0 12 0 7.15 0 3.2 3.2 1.33 6.85l3.83 2.97c.98-2.94 3.73-5.04 6.84-5.04z"/>
+        </svg>
+        <h3>سجل الدخول باستخدام Google</h3>
+        <p>للمتابعة إلى معهد عبد الله بن عباس للعلوم الشرعية</p>
+      </div>
+      <div class="g-modal-body">
+
+        <!-- Mohamd Alrfaee Account -->
+        <div class="g-acc-item" onclick="triggerGoogleLogin('Mohamd Alrfaee', 'mo12ha3q@gmail.com', 'student')">
+          <div class="g-acc-avatar" style="background:#4285f4">M</div>
+          <div class="g-acc-info">
+            <div class="g-acc-name">Mohamd Alrfaee</div>
+            <div class="g-acc-email">mo12ha3q@gmail.com</div>
+          </div>
+          <span class="g-acc-badge">أنت</span>
+        </div>
+
+        <!-- Student Account -->
+        <div class="g-acc-item" onclick="triggerGoogleLogin('طالب تجريبي', 'student@ibnabbas.edu', 'student')">
+          <div class="g-acc-avatar" style="background:#1b365d">ط</div>
+          <div class="g-acc-info">
+            <div class="g-acc-name">طالب تجريبي (الدراسة الإلكترونية)</div>
+            <div class="g-acc-email">student@ibnabbas.edu</div>
+          </div>
+          <span class="g-acc-badge">طالب</span>
+        </div>
+
+        <!-- Teacher Account -->
+        <div class="g-acc-item" onclick="triggerGoogleLogin('الشيخ أبو الوليد الحمصي', 'teacher@ibnabbas.edu', 'teacher')">
+          <div class="g-acc-avatar" style="background:#c9a14a">أ</div>
+          <div class="g-acc-info">
+            <div class="g-acc-name">الشيخ أبو الوليد محمد الحمصي</div>
+            <div class="g-acc-email">teacher@ibnabbas.edu</div>
+          </div>
+          <span class="g-acc-badge">معلم</span>
+        </div>
+
+        <!-- Admin Account -->
+        <div class="g-acc-item" onclick="triggerGoogleLogin('مدير معهد ابن عباس', 'admin@ibnabbas.edu', 'admin')">
+          <div class="g-acc-avatar" style="background:#0f172a">إ</div>
+          <div class="g-acc-info">
+            <div class="g-acc-name">إدارة المعهد الرسمية</div>
+            <div class="g-acc-email">admin@ibnabbas.edu</div>
+          </div>
+          <span class="g-acc-badge">مدير</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="courses-data.js"></script>
+
+<script src="app.js"></script>
+<script>
+const roleData = {
+  student: {
+    desc: "مرحباً بك! هذا الحساب مخصص لطلاب المعهد لمتابعة المقررات الـ38، تصفح كتب المواد، وتأدية الاختبارات الدورية وتتبع تقدمك الدراسي.",
+    email: "student@ibnabbas.edu",
+    pass: "123456",
+    btnText: "⚡ نقرة واحدة للملء التلقائي كطالب تجريبي"
+  },
+  teacher: {
+    desc: "أهلاً بفضيلة المعلم! هذا الحساب مخصص للمشرفين العلميين ومعلمي المواد لمراجعة لوحة الحضور، ومراقبة تتبع إنجاز الطلاب للمقررات والامتحانات.",
+    email: "teacher@ibnabbas.edu",
+    pass: "123456",
+    btnText: "⚡ نقرة واحدة للملء التلقائي كمعلم تجريبي"
+  },
+  admin: {
+    desc: "مرحباً يا مسؤول الإدارة! هذا الحساب يمنحك صلاحية الإشراف العام الكامل على المعهد ومطالعة الإحصائيات الشاملة والملفات الإدارية الحساسة.",
+    email: "admin@ibnabbas.edu",
+    pass: "123456",
+    btnText: "⚡ نقرة واحدة للملء التلقائي كمدير المعهد"
+  }
+};
+
+function switchRole(role) {
+  // Update state
+  document.getElementById('selected-role').value = role;
+
+  // Update tabs visual state
+  document.querySelectorAll('.portal-tab').forEach((tab, index) => {
+    const roles = ['student', 'teacher', 'admin'];
+    if (roles[index] === role) {
+      tab.classList.add('active');
+    } else {
+      tab.classList.remove('active');
+    }
+  });
+
+  // Update card helper text and autofill button info
+  const info = roleData[role];
+  document.getElementById('auto-desc').textContent = info.desc;
+  const btn = document.querySelector('.autofill-btn');
+  btn.textContent = info.btnText;
+
+  // Update form placeholders
+  document.getElementById('email').placeholder = info.email;
+}
+
+function autofillCredentials() {
+  const currentRole = document.getElementById('selected-role').value;
+  const info = roleData[currentRole];
+  document.getElementById('email').value = info.email;
+  document.getElementById('pass').value = info.pass;
+
+  // Show visual flash feedback
+  const card = document.getElementById('auto-card');
+  card.style.transform = "scale(0.98)";
+  setTimeout(() => card.style.transform = "none", 150);
+}
+
+// Initialize autofill correctly
+window.addEventListener('DOMContentLoaded', () => {
+  switchRole('student');
+});
+
+function doLogin(e){
+  e.preventDefault();
+  const role = document.getElementById('selected-role').value;
+  const r = loginUser(document.getElementById('email').value.trim(), document.getElementById('pass').value, role);
+  const err = document.getElementById('err');
+  if(!r.ok){err.style.display='block';err.textContent='⚠️ ' + r.msg;return false;}
+  location.href='dashboard.html';
+  return false;
+}
+
+// Google Login Simulation Scripts
+function openGoogleModal() {
+  document.getElementById('gModal').classList.add('open');
+}
+
+function closeGoogleModal() {
+  document.getElementById('gModal').classList.remove('open');
+}
+
+document.getElementById('gModal').addEventListener('click', function(e) {
+  if(e.target === this) closeGoogleModal();
+});
+
+function triggerGoogleLogin(name, email, role) {
+  const gCard = document.getElementById('gCard');
+
+  // Render Loading spinner
+  document.getElementById('gContent').innerHTML = `
+    <div class="g-loading">
+      <div class="g-spinner"></div>
+      <h3 style="margin-bottom:8px">جاري الاتصال بـ Google...</h3>
+      <p style="color:#5f6368;font-size:0.9rem">مرحباً بك <b>${name}</b>، جاري تسجيل الدخول الآمن وتحميل لوحة تحكم الـ ${role === 'student' ? 'طالب' : role === 'teacher' ? 'معلم' : 'مدير'}</p>
+    </div>
+  `;
+
+  setTimeout(() => {
+    // Write session to localstorage and redirect
+    const u = {name: name, email: email, role: role, gender: role === 'student' ? 'طالب' : 'معلم'};
+    localStorage.setItem('ibnabbas_session', JSON.stringify(u));
+
+    // Check if user is in ibnabbas_users, if not register them
+    let users = JSON.parse(localStorage.getItem('ibnabbas_users') || '[]');
+    if (!users.some(x => x.email === email.toLowerCase())) {
+      users.push({name: name, email: email.toLowerCase(), pass: 'google-oauth', role: role, gender: u.gender});
+      localStorage.setItem('ibnabbas_users', JSON.stringify(users));
+    }
+
+    location.href = 'dashboard.html';
+  }, 1200);
+}
+</script>
+</body>
+</html>
